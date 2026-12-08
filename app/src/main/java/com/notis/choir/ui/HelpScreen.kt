@@ -19,7 +19,7 @@ import androidx.compose.material.icons.filled.DoNotDisturbOn
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -72,7 +72,7 @@ private val HelpLv = listOf(
         ),
     ),
     HelpSection(
-        Icons.Default.MenuBook, "Nošu lasīšana",
+        Icons.AutoMirrored.Filled.MenuBook, "Nošu lasīšana",
         listOf(
             "Spiediet uz dziesmas vai \"Open sheets\", lai atvērtu notis pa visu ekrānu.",
             "Lai pāršķirtu lapu, pavelciet pa kreisi vai pa labi, vai pieskarieties lapas labajai vai kreisajai malai.",
@@ -144,7 +144,7 @@ private val HelpEn = listOf(
         ),
     ),
     HelpSection(
-        Icons.Default.MenuBook, "Reading sheets",
+        Icons.AutoMirrored.Filled.MenuBook, "Reading sheets",
         listOf(
             "Tap a song or \"Open sheets\" to open the music full screen.",
             "Swipe left or right, or tap the right or left edge of the page, to turn pages.",

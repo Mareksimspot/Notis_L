@@ -1,5 +1,26 @@
 package com.notis.choir
 
+import java.util.Locale
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import android.content.res.Configuration
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -46,16 +67,26 @@ import com.notis.choir.ui.ViewerScreen
 
 class MainActivity : ComponentActivity() {
     private val viewModel: AppViewModel by viewModels()
+    private var floating by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) handleShare(intent)
+        floating = isInMultiWindowMode
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF2B3A67))) {
-                NotisApp(viewModel, this)
+                Column(Modifier.fillMaxSize()) {
+                    if (floating) FullScreenHint()
+                    Box(Modifier.weight(1f)) { NotisApp(viewModel, this@MainActivity) }
+                }
             }
         }
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        floating = isInMultiWindowMode
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -193,6 +224,30 @@ private fun NotisApp(vm: AppViewModel, activity: Activity) {
             onPick = vm::finishShare,
             onCreate = { name: String -> vm.finishShare(vm.createConcert(name)) },
         )
+    }
+}
+
+/**
+ * Shown while the app runs in a floating or split-screen window, which Lenovo tablets offer for
+ * any resizable app. Android 16 doesn't let tablet apps refuse it, so the app asks instead.
+ */
+@Composable
+private fun FullScreenHint() {
+    val latvian = Locale.getDefault().language == "lv"
+    Surface(color = Color(0xFFFFF3CD)) {
+        Row(
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Default.Fullscreen, null, tint = Color(0xFF6B4E00))
+            Spacer(Modifier.width(12.dp))
+            Text(
+                if (latvian) "Notis Koristam ir paredzēta pilnekrāna režīmam. Izvērsiet logu pa visu ekrānu ar pogu loga augšmalā."
+                else "Notis Koristam is made for full screen. Maximize this window with the button on its top edge.",
+                color = Color(0xFF3D2C00),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }
 
