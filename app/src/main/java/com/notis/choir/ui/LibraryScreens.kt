@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.DoNotDisturbOff
@@ -78,6 +79,7 @@ fun ConcertsScreen(
     concerts: List<Concert>,
     concertModeOn: Boolean,
     onToggleConcertMode: () -> Unit,
+    onHelp: () -> Unit,
     snackbar: SnackbarHostState,
     onOpen: (Concert) -> Unit,
     onCreate: (String) -> Unit,
@@ -92,7 +94,10 @@ fun ConcertsScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Concerts") },
-                actions = { ConcertModeChip(concertModeOn, onToggleConcertMode) },
+                actions = {
+                    ConcertModeChip(concertModeOn, onToggleConcertMode)
+                    HelpButton(onHelp)
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -177,6 +182,7 @@ fun SongsScreen(
     importing: Boolean,
     concertModeOn: Boolean,
     onToggleConcertMode: () -> Unit,
+    onHelp: () -> Unit,
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onOpen: (Int) -> Unit,
@@ -208,6 +214,7 @@ fun SongsScreen(
                         Spacer(Modifier.width(8.dp))
                         Text("Add files")
                     }
+                    HelpButton(onHelp)
                 },
             )
         },
@@ -229,7 +236,7 @@ fun SongsScreen(
                     Modifier.weight(1f),
                     title = "No songs in this concert",
                     body = "Add PDFs or photos from Google Drive or the tablet, or scan paper sheets with the camera. " +
-                        "You can also share files here from WhatsApp, Gmail, or Drive with Share → Notis.",
+                        "You can also share files here from WhatsApp, Gmail, or Drive with Share → Notis Koristam.",
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Button(onClick = onImportFiles) { Text("Add files") }
@@ -321,6 +328,11 @@ fun ShareTargetDialog(fileCount: Int, concerts: List<Concert>, onPick: (Concert?
     )
 }
 
+@Composable
+private fun HelpButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) { Icon(Icons.AutoMirrored.Filled.HelpOutline, "Help / Palīdzība") }
+}
+
 /** Shows whether concert mode silences the tablet, and switches it. */
 @Composable
 fun ConcertModeChip(on: Boolean, onToggle: () -> Unit) {
@@ -353,7 +365,7 @@ fun ConcertModeAccessDialog(onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
         text = {
             Text(
                 "Concert mode turns on Do Not Disturb so calls, messages, notifications and alarms stay silent. " +
-                    "Android asks you once to allow this: in the list that opens, turn on Notis, then come back."
+                    "Android asks you once to allow this: in the list that opens, turn on Notis Koristam, then come back."
             )
         },
         confirmButton = { TextButton(onClick = onOpenSettings) { Text("Open settings") } },

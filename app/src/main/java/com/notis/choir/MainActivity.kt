@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.graphics.Color
@@ -37,6 +38,7 @@ import com.notis.choir.data.Importer
 import com.notis.choir.ui.AppViewModel
 import com.notis.choir.ui.ConcertModeAccessDialog
 import com.notis.choir.ui.ConcertsScreen
+import com.notis.choir.ui.HelpScreen
 import com.notis.choir.ui.Screen
 import com.notis.choir.ui.ShareTargetDialog
 import com.notis.choir.ui.SongsScreen
@@ -103,7 +105,10 @@ private fun NotisApp(vm: AppViewModel, activity: Activity) {
         )
     }
 
-    BackHandler(enabled = vm.screen != Screen.Concerts) { vm.back() }
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = vm.screen != Screen.Concerts || showHelp) {
+        if (showHelp) showHelp = false else vm.back()
+    }
 
     var askConcertModeAccess by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
@@ -128,11 +133,17 @@ private fun NotisApp(vm: AppViewModel, activity: Activity) {
         )
     }
 
+    if (showHelp) {
+        HelpScreen(onBack = { showHelp = false })
+        return
+    }
+
     when (val screen = vm.screen) {
         Screen.Concerts -> ConcertsScreen(
             concerts = vm.concerts,
             concertModeOn = vm.concertModeOn,
             onToggleConcertMode = toggleConcertMode,
+            onHelp = { showHelp = true },
             snackbar = snackbar,
             onOpen = vm::openConcert,
             onCreate = { vm.openConcert(vm.createConcert(it)) },
@@ -145,6 +156,7 @@ private fun NotisApp(vm: AppViewModel, activity: Activity) {
             importing = vm.importing,
             concertModeOn = vm.concertModeOn,
             onToggleConcertMode = toggleConcertMode,
+            onHelp = { showHelp = true },
             snackbar = snackbar,
             onBack = vm::back,
             onOpen = { vm.openSong(screen.concert, it) },
