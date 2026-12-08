@@ -23,7 +23,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,15 +44,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.notis.choir.audio.PianoSynth
 
-/** One octave, C4 (middle C) to C5, as MIDI note numbers. */
+/** One octave from middle C (C4) to C5, as MIDI note numbers; the octave switch shifts them. */
 private val WhiteKeys = listOf(60 to "Do", 62 to "Re", 64 to "Mi", 65 to "Fa", 67 to "Sol", 69 to "La", 71 to "Si", 72 to "Do")
 
 /** Black keys and the white key they sit to the right of. */
 private val BlackKeys = listOf(61 to 0, 63 to 1, 66 to 3, 68 to 4, 70 to 5)
 
+/** Octave choices: the same keys sound one octave lower, as written, or one octave higher. */
+private val Octaves = listOf(-1 to "Low", 0 to "Middle", 1 to "High")
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PianoPanel(onKey: (Int) -> Unit, onClose: () -> Unit) {
+fun PianoPanel(piano: PianoSynth, octave: Int, onOctaveChange: (Int) -> Unit, onClose: () -> Unit) {
     Surface(
         color = Color(0xFF2B2B2B),
         shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
@@ -58,6 +67,24 @@ fun PianoPanel(onKey: (Int) -> Unit, onClose: () -> Unit) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp, top = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Take a tone", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.width(32.dp))
+                SingleChoiceSegmentedButtonRow(Modifier.width(420.dp)) {
+                    Octaves.forEachIndexed { i, (value, label) ->
+                        SegmentedButton(
+                            selected = octave == value,
+                            onClick = { onOctaveChange(value) },
+                            shape = SegmentedButtonDefaults.itemShape(i, Octaves.size),
+                            modifier = Modifier.height(56.dp),
+                            colors = SegmentedButtonDefaults.colors(
+                                activeContainerColor = Color(0xFF90CAF9),
+                                activeContentColor = Color.Black,
+                                inactiveContainerColor = Color(0xFF3A3A3A),
+                                inactiveContentColor = Color.White,
+                            ),
+                            label = { Text(label, style = MaterialTheme.typography.titleMedium) },
+                        )
+                    }
+                }
                 Spacer(Modifier.weight(1f))
                 FilledIconButton(
                     onClick = onClose,
@@ -69,24 +96,24 @@ fun PianoPanel(onKey: (Int) -> Unit, onClose: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(12.dp))
-            PianoKeyboard(onKey, Modifier.fillMaxWidth().height(280.dp))
+            PianoKeyboard(piano, octave * 12, Modifier.fillMaxWidth().height(280.dp))
         }
     }
 }
 
 @Composable
-private fun PianoKeyboard(onKey: (Int) -> Unit, modifier: Modifier) {
+private fun PianoKeyboard(piano: PianoSynth, shift: Int, modifier: Modifier) {
     BoxWithConstraints(modifier.clip(RoundedCornerShape(8.dp))) {
         val whiteW = maxWidth / WhiteKeys.size
         Row(Modifier.fillMaxSize()) {
             WhiteKeys.forEach { (note, label) ->
-                PianoKey(note, label, onKey, black = false, modifier = Modifier.width(whiteW).fillMaxHeight())
+                PianoKey(piano, note + shift, label, black = false, modifier = Modifier.width(whiteW).fillMaxHeight())
             }
         }
         BlackKeys.forEach { (note, afterWhite) ->
             val blackW: Dp = whiteW * 0.6f
             PianoKey(
-                note, null, onKey, black = true,
+                piano, note + shift, null, black = true,
                 modifier = Modifier
                     .offset(x = whiteW * (afterWhite + 1) - blackW / 2)
                     .width(blackW)
@@ -97,7 +124,7 @@ private fun PianoKeyboard(onKey: (Int) -> Unit, modifier: Modifier) {
 }
 
 @Composable
-private fun PianoKey(note: Int, label: String?, onKey: (Int) -> Unit, black: Boolean, modifier: Modifier) {
+private fun PianoKey(piano: PianoSynth, note: Int, label: String?, black: Boolean, modifier: Modifier) {
     var pressed by remember { mutableStateOf(false) }
     val color = when {
         pressed -> Color(0xFF90CAF9)
@@ -111,7 +138,7 @@ private fun PianoKey(note: Int, label: String?, onKey: (Int) -> Unit, black: Boo
             .pointerInput(note) {
                 detectTapGestures(onPress = {
                     pressed = true
-                    onKey(note)
+                    piano.play(note)
                     tryAwaitRelease()
                     pressed = false
                 })

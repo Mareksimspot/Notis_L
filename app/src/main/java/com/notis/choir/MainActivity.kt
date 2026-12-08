@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,7 +19,11 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.content.IntentCompat
@@ -30,6 +35,7 @@ import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.notis.choir.data.Importer
 import com.notis.choir.ui.AppViewModel
+import com.notis.choir.ui.ConcertModeAccessDialog
 import com.notis.choir.ui.ConcertsScreen
 import com.notis.choir.ui.Screen
 import com.notis.choir.ui.ShareTargetDialog
@@ -99,9 +105,34 @@ private fun NotisApp(vm: AppViewModel, activity: Activity) {
 
     BackHandler(enabled = vm.screen != Screen.Concerts) { vm.back() }
 
+    var askConcertModeAccess by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        vm.refreshConcertMode()
+        onPauseOrDispose {}
+    }
+    val toggleConcertMode = {
+        when {
+            vm.concertModeOn -> vm.setConcertMode(false)
+            vm.concertModeAllowed -> vm.setConcertMode(true)
+            else -> askConcertModeAccess = true
+        }
+    }
+    if (askConcertModeAccess) {
+        ConcertModeAccessDialog(
+            onOpenSettings = {
+                askConcertModeAccess = false
+                vm.concertModeWaitingForAccess = true
+                activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+            },
+            onDismiss = { askConcertModeAccess = false },
+        )
+    }
+
     when (val screen = vm.screen) {
         Screen.Concerts -> ConcertsScreen(
             concerts = vm.concerts,
+            concertModeOn = vm.concertModeOn,
+            onToggleConcertMode = toggleConcertMode,
             snackbar = snackbar,
             onOpen = vm::openConcert,
             onCreate = { vm.openConcert(vm.createConcert(it)) },
@@ -112,6 +143,8 @@ private fun NotisApp(vm: AppViewModel, activity: Activity) {
             concert = screen.concert,
             songs = vm.songs,
             importing = vm.importing,
+            concertModeOn = vm.concertModeOn,
+            onToggleConcertMode = toggleConcertMode,
             snackbar = snackbar,
             onBack = vm::back,
             onOpen = { vm.openSong(screen.concert, it) },
@@ -133,6 +166,8 @@ private fun NotisApp(vm: AppViewModel, activity: Activity) {
                 songIndex = screen.songIndex,
                 notes = vm.notesFor(song),
                 piano = vm.piano,
+                concertModeOn = vm.concertModeOn,
+                onToggleConcertMode = toggleConcertMode,
                 onSelectSong = { vm.openSong(screen.concert, it) },
                 onBack = vm::back,
             )

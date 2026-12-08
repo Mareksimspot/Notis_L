@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.notis.choir.ConcertMode
 import com.notis.choir.audio.PianoSynth
 import com.notis.choir.data.Concert
 import com.notis.choir.data.ImportResult
@@ -26,6 +27,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val library = Library(File(app.filesDir, "concerts"))
     private val importer = Importer(app.contentResolver, library)
     val piano = PianoSynth()
+    private val concertMode = ConcertMode(app)
+
+    var concertModeOn by mutableStateOf(concertMode.isOn)
+        private set
+    /** The user went to Settings to allow Do Not Disturb access; turn concert mode on when they return. */
+    var concertModeWaitingForAccess by mutableStateOf(false)
+    val concertModeAllowed get() = concertMode.isAllowed
 
     var screen by mutableStateOf<Screen>(Screen.Concerts)
         private set
@@ -46,6 +54,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun notesFor(song: Song): SongNotes {
         notesCache?.let { (file, notes) -> if (file == song.file) return notes }
         return SongNotes(library.notesFile(song), viewModelScope).also { notesCache = song.file to it }
+    }
+
+    fun setConcertMode(on: Boolean) {
+        if (on) concertMode.turnOn() else concertMode.turnOff()
+        concertModeOn = concertMode.isOn
+    }
+
+    /** Re-reads the state on return to the app, since Do Not Disturb can change from Quick Settings. */
+    fun refreshConcertMode() {
+        if (concertModeWaitingForAccess && concertMode.isAllowed) {
+            concertModeWaitingForAccess = false
+            concertMode.turnOn()
+        }
+        concertModeOn = concertMode.isOn
     }
 
     fun openConcert(concert: Concert) {

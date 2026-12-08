@@ -23,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.DoNotDisturbOff
+import androidx.compose.material.icons.filled.DoNotDisturbOn
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -37,6 +39,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -71,6 +76,8 @@ import com.notis.choir.data.Song
 @Composable
 fun ConcertsScreen(
     concerts: List<Concert>,
+    concertModeOn: Boolean,
+    onToggleConcertMode: () -> Unit,
     snackbar: SnackbarHostState,
     onOpen: (Concert) -> Unit,
     onCreate: (String) -> Unit,
@@ -82,7 +89,12 @@ fun ConcertsScreen(
     var deleting by remember { mutableStateOf<Concert?>(null) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Concerts") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Concerts") },
+                actions = { ConcertModeChip(concertModeOn, onToggleConcertMode) },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
@@ -163,6 +175,8 @@ fun SongsScreen(
     concert: Concert,
     songs: List<Song>,
     importing: Boolean,
+    concertModeOn: Boolean,
+    onToggleConcertMode: () -> Unit,
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onOpen: (Int) -> Unit,
@@ -183,6 +197,7 @@ fun SongsScreen(
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                 },
                 actions = {
+                    ConcertModeChip(concertModeOn, onToggleConcertMode)
                     TextButton(onClick = onScan) {
                         Icon(Icons.Default.CameraAlt, null)
                         Spacer(Modifier.width(8.dp))
@@ -303,6 +318,46 @@ fun ShareTargetDialog(fileCount: Int, concerts: List<Concert>, onPick: (Concert?
         },
         confirmButton = {},
         dismissButton = { TextButton(onClick = { onPick(null) }) { Text("Cancel") } },
+    )
+}
+
+/** Shows whether concert mode silences the tablet, and switches it. */
+@Composable
+fun ConcertModeChip(on: Boolean, onToggle: () -> Unit) {
+    FilterChip(
+        selected = on,
+        onClick = onToggle,
+        label = { Text(if (on) "Concert mode on" else "Concert mode") },
+        leadingIcon = {
+            Icon(
+                if (on) Icons.Default.DoNotDisturbOn else Icons.Default.DoNotDisturbOff,
+                null,
+                Modifier.size(FilterChipDefaults.IconSize),
+            )
+        },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = Color(0xFFD32F2F),
+            selectedLabelColor = Color.White,
+            selectedLeadingIconColor = Color.White,
+        ),
+        modifier = Modifier.padding(horizontal = 8.dp),
+    )
+}
+
+/** Explains why Android Settings is about to open when concert mode is first turned on. */
+@Composable
+fun ConcertModeAccessDialog(onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Allow concert mode") },
+        text = {
+            Text(
+                "Concert mode turns on Do Not Disturb so calls, messages, notifications and alarms stay silent. " +
+                    "Android asks you once to allow this: in the list that opens, turn on Notis, then come back."
+            )
+        },
+        confirmButton = { TextButton(onClick = onOpenSettings) { Text("Open settings") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 

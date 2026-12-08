@@ -11,7 +11,6 @@ android {
     defaultConfig {
         applicationId = "com.notis.choir"
         minSdk = 28
-        // Android 16 ignores the portrait lock on tablets for apps targeting 36, so stay on 35.
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
