@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Beamed eighth notes -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,36 L72,30 L72,64 A7,6 0 1 1 68,58.6 L68,41 L48,45.3 L48,70 A7,6 0 1 1 44,64.6 Z" />
+</vector>
